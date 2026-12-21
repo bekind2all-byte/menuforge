@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+# Generated menus (the committed example PDF is the exception)
+*.pdf
+!examples/sample-menu.pdf

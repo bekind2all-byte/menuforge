@@ -1,0 +1,161 @@
+"""Loading and validation of MenuForge menu documents.
+
+A menu document is plain JSON (see ``examples/sample-menu.json``). Validation
+collects every problem it can find and reports them together with JSON-style
+paths such as ``categories[1].items[0].price`` so menu authors can fix their
+file in one pass instead of playing whack-a-mole.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+_HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+_URL = re.compile(r"^(https?://|tel:|mailto:)")
+
+
+class MenuValidationError(ValueError):
+    """Raised when a menu document is structurally invalid."""
+
+    def __init__(self, errors: list[str]):
+        self.errors = errors
+        super().__init__(
+            "Invalid menu document:\n" + "\n".join(f"  - {e}" for e in errors)
+        )
+
+
+def load_menu(path: str | Path) -> dict[str, Any]:
+    """Read a menu JSON file and return the validated document."""
+    path = Path(path)
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise MenuValidationError([f"menu file not found: {path}"]) from None
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise MenuValidationError(
+            [f"{path}: not valid JSON ({exc.msg} at line {exc.lineno})"]
+        ) from None
+    return validate_menu(data)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def validate_menu(data: Any) -> dict[str, Any]:
+    """Validate a parsed menu document, returning it unchanged if valid."""
+    errors: list[str] = []
+
+    if not isinstance(data, dict):
+        raise MenuValidationError(["document root must be a JSON object"])
+
+    restaurant = data.get("restaurant")
+    if not isinstance(restaurant, dict):
+        errors.append("restaurant: required object with at least a 'name'")
+        restaurant = {}
+    elif not str(restaurant.get("name", "")).strip():
+        errors.append("restaurant.name: required non-empty string")
+
+    for key in ("order_url", "catering_url", "maps_url", "website"):
+        value = restaurant.get(key)
+        if value is not None and not (isinstance(value, str) and _URL.match(value)):
+            errors.append(f"restaurant.{key}: must be an http(s) URL")
+
+    credit = restaurant.get("credit")
+    if credit is not None:
+        if not isinstance(credit, dict) or not str(credit.get("text", "")).strip():
+            errors.append("restaurant.credit: object with a 'text' field")
+        elif credit.get("url") and not _URL.match(str(credit["url"])):
+            errors.append("restaurant.credit.url: must be an http(s) URL")
+
+    page = data.get("page", {})
+    if not isinstance(page, dict):
+        errors.append("page: must be an object")
+    else:
+        for key in ("width", "height", "margin"):
+            if key in page and not (_is_number(page[key]) and page[key] > 0):
+                errors.append(f"page.{key}: must be a positive number")
+
+    theme = data.get("theme", {})
+    if not isinstance(theme, dict):
+        errors.append("theme: must be an object")
+    else:
+        for key, value in theme.items():
+            if not (isinstance(value, str) and _HEX_COLOR.match(value)):
+                errors.append(f"theme.{key}: must be a #rrggbb hex color")
+
+    categories = data.get("categories")
+    if not isinstance(categories, list) or not categories:
+        errors.append("categories: required non-empty list")
+        categories = []
+
+    for ci, category in enumerate(categories):
+        cpath = f"categories[{ci}]"
+        if not isinstance(category, dict):
+            errors.append(f"{cpath}: must be an object")
+            continue
+        if not str(category.get("name", "")).strip():
+            errors.append(f"{cpath}.name: required non-empty string")
+        items = category.get("items")
+        if not isinstance(items, list) or not items:
+            errors.append(f"{cpath}.items: required non-empty list")
+            continue
+        for ii, item in enumerate(items):
+            ipath = f"{cpath}.items[{ii}]"
+            if not isinstance(item, dict):
+                errors.append(f"{ipath}: must be an object")
+                continue
+            if not str(item.get("name", "")).strip():
+                errors.append(f"{ipath}.name: required non-empty string")
+            has_price = "price" in item
+            variants = item.get("variants")
+            if has_price and variants:
+                errors.append(f"{ipath}: use either 'price' or 'variants', not both")
+            if has_price and not (_is_number(item["price"]) and item["price"] >= 0):
+                errors.append(f"{ipath}.price: must be a non-negative number")
+            if variants is not None:
+                if not isinstance(variants, list) or not variants:
+                    errors.append(f"{ipath}.variants: must be a non-empty list")
+                else:
+                    for vi, variant in enumerate(variants):
+                        vpath = f"{ipath}.variants[{vi}]"
+                        if not isinstance(variant, dict):
+                            errors.append(f"{vpath}: must be an object")
+                            continue
+                        if not str(variant.get("label", "")).strip():
+                            errors.append(f"{vpath}.label: required (e.g. 'Half')")
+                        if not (
+                            _is_number(variant.get("price"))
+                            and variant["price"] >= 0
+                        ):
+                            errors.append(
+                                f"{vpath}.price: must be a non-negative number"
+                            )
+            if not has_price and not variants:
+                errors.append(
+                    f"{ipath}: needs a 'price' or a 'variants' list "
+                    "(e.g. Half/Full)"
+                )
+            tags = item.get("tags")
+            if tags is not None and not (
+                isinstance(tags, list) and all(isinstance(t, str) for t in tags)
+            ):
+                errors.append(f"{ipath}.tags: must be a list of strings")
+
+    if errors:
+        raise MenuValidationError(errors)
+    return data
+
+
+def format_price(amount: float, currency: str = "") -> str:
+    """Format a price with thousands separators, e.g. ``Rs 1,299``."""
+    if float(amount).is_integer():
+        text = f"{int(amount):,}"
+    else:
+        text = f"{amount:,.2f}"
+    return f"{currency} {text}".strip()

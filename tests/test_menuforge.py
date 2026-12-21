@@ -1,0 +1,118 @@
+import copy
+import re
+
+import pytest
+
+from menuforge import MenuValidationError, build_menu, validate_menu
+from menuforge.cli import main
+from menuforge.models import format_price
+
+SAMPLE = {
+    "restaurant": {
+        "name": "Test Kitchen",
+        "city": "Karachi",
+        "address": "1 Test Street, Karachi",
+        "phone": "+92 300 0000000",
+        "website": "https://example.com/menu",
+        "order_url": "https://example.com/menu",
+        "catering_url": "https://example.com/catering",
+        "maps_url": "https://maps.example.com/test",
+        "credit": {"text": "www.example.com", "url": "https://example.com"},
+    },
+    "currency": "Rs",
+    "categories": [
+        {
+            "name": "Mains",
+            "items": [
+                {"name": "Soup", "description": "Hot and sour", "price": 249},
+                {
+                    "name": "Karahi",
+                    "variants": [
+                        {"label": "Half", "price": 1200},
+                        {"label": "Full", "price": 2200},
+                    ],
+                    "image": "images/does-not-exist.png",
+                },
+            ],
+        }
+    ],
+}
+
+
+def test_format_price():
+    assert format_price(1299, "Rs") == "Rs 1,299"
+    assert format_price(99) == "99"
+    assert format_price(10.5, "$") == "$ 10.50"
+
+
+def test_valid_menu_passes():
+    assert validate_menu(copy.deepcopy(SAMPLE))["restaurant"]["name"] == "Test Kitchen"
+
+
+def test_validation_collects_helpful_errors():
+    bad = copy.deepcopy(SAMPLE)
+    del bad["restaurant"]["name"]
+    bad["categories"][0]["items"][0]["price"] = -5
+    bad["categories"][0]["items"][1]["variants"][0].pop("label")
+    with pytest.raises(MenuValidationError) as excinfo:
+        validate_menu(bad)
+    message = str(excinfo.value)
+    assert "restaurant.name" in message
+    assert "categories[0].items[0].price" in message
+    assert "categories[0].items[1].variants[0].label" in message
+
+
+def test_item_needs_price_or_variants():
+    bad = copy.deepcopy(SAMPLE)
+    del bad["categories"][0]["items"][0]["price"]
+    with pytest.raises(MenuValidationError, match="price.*variants"):
+        validate_menu(bad)
+
+
+def test_build_pdf_uniform_pages_and_links(tmp_path):
+    output = tmp_path / "menu.pdf"
+    build_menu(copy.deepcopy(SAMPLE), output, base_dir=tmp_path)
+    raw = output.read_bytes()
+    assert raw.startswith(b"%PDF")
+    boxes = re.findall(rb"/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]", raw)
+    assert len(boxes) == 3  # cover + 1 category + back
+    assert len(set(boxes)) == 1  # uniform page size for booklet printing
+    assert boxes[0] == (b"540", b"850")
+    for uri in (
+        b"https://example.com/menu",
+        b"https://example.com/catering",
+        b"https://maps.example.com/test",
+        b"tel:+923000000000",
+    ):
+        assert uri in raw
+
+
+def test_build_custom_page_size(tmp_path):
+    output = tmp_path / "a4.pdf"
+    build_menu(copy.deepcopy(SAMPLE), output, page_width=595, page_height=842)
+    boxes = re.findall(rb"/MediaBox \[ 0 0 ([\d.]+) ([\d.]+) \]", output.read_bytes())
+    assert set(boxes) == {(b"595", b"842")}
+
+
+def test_missing_image_is_graceful(tmp_path):
+    # SAMPLE references a non-existent image; build must still succeed.
+    output = build_menu(copy.deepcopy(SAMPLE), tmp_path / "menu.pdf", base_dir=tmp_path)
+    assert output.is_file() and output.stat().st_size > 1000
+
+
+def test_cli_build_and_validate(tmp_path, capsys):
+    import json
+
+    source = tmp_path / "menu.json"
+    source.write_text(json.dumps(SAMPLE), encoding="utf-8")
+    assert main(["build", str(source), "--validate-only"]) == 0
+    output = tmp_path / "out.pdf"
+    assert main(["build", str(source), "-o", str(output)]) == 0
+    assert output.is_file()
+    assert "Wrote" in capsys.readouterr().out
+
+
+def test_cli_invalid_input_exit_code(tmp_path):
+    source = tmp_path / "bad.json"
+    source.write_text('{"restaurant": {}}', encoding="utf-8")
+    assert main(["build", str(source)]) == 2

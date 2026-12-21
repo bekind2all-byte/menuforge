@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "menuforge"
+version = "0.1.0"
+description = "Turn a structured restaurant menu (JSON) into an elegant, print-ready menu PDF"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Shakir Manzoor" }]
+keywords = ["restaurant", "menu", "pdf", "reportlab", "print"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Printing",
+]
+dependencies = [
+    "reportlab>=4.0",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+menuforge = "menuforge.cli:main"
+
+[project.urls]
+Homepage = "https://shakirmanzoor.com"
+Repository = "https://github.com/bekind2all-byte/menuforge"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

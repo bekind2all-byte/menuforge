@@ -1,0 +1,223 @@
+{
+  "categories": [
+    {
+      "items": [
+        {
+          "description": "Slow-roasted tomatoes, basil oil, grilled sourdough",
+          "image": "images/tomato-soup.png",
+          "name": "Roasted Tomato Soup",
+          "price": 549,
+          "tags": [
+            "vegetarian"
+          ]
+        },
+        {
+          "description": "Seasonal leaves, cucumber, herbs, lemon dressing",
+          "image": "images/garden-salad.png",
+          "name": "Garden Greens Salad",
+          "price": 649,
+          "tags": [
+            "vegan",
+            "gluten-free"
+          ]
+        },
+        {
+          "description": "Smoked paprika salt, garlic aioli",
+          "name": "Crispy Potato Wedges",
+          "price": 449
+        },
+        {
+          "description": "Chilli butter, lime, coriander",
+          "name": "Charred Corn Ribs",
+          "price": 599
+        },
+        {
+          "name": "Grilled Halloumi",
+          "description": "Honey, thyme, charred lemon",
+          "price": 899,
+          "tags": [
+            "vegetarian"
+          ]
+        },
+        {
+          "name": "Chicken Wings",
+          "description": "Ember glaze, sesame, spring onion",
+          "price": 799
+        },
+        {
+          "name": "Hummus & Flatbread",
+          "description": "Whipped hummus, olive oil, warm flatbread",
+          "price": 699,
+          "tags": [
+            "vegan"
+          ]
+        },
+        {
+          "name": "Soup of the Day",
+          "description": "Ask your server for today's pot",
+          "price": 499
+        }
+      ],
+      "name": "Starters",
+      "subtitle": "Small plates to begin"
+    },
+    {
+      "items": [
+        {
+          "description": "Charred lemon, herb butter, seasonal vegetables",
+          "image": "images/grilled-salmon.png",
+          "name": "Grilled Salmon",
+          "price": 2499
+        },
+        {
+          "description": "Hand-cut pasta, parmesan cream, truffle oil",
+          "image": "images/mushroom-pasta.png",
+          "name": "Wild Mushroom Pasta",
+          "tags": [
+            "vegetarian"
+          ],
+          "variants": [
+            {
+              "label": "Half",
+              "price": 899
+            },
+            {
+              "label": "Full",
+              "price": 1599
+            }
+          ]
+        },
+        {
+          "description": "Tomato, green chilli, ginger, fresh coriander",
+          "name": "Ember Chicken Karahi",
+          "variants": [
+            {
+              "label": "Half",
+              "price": 1299
+            },
+            {
+              "label": "Full",
+              "price": 2399
+            }
+          ]
+        },
+        {
+          "description": "Charred aubergine, tomato masala, steamed rice",
+          "name": "Smoked Aubergine Curry",
+          "price": 1099,
+          "tags": [
+            "vegan"
+          ]
+        },
+        {
+          "name": "Wood-fired Margherita",
+          "description": "San Marzano tomato, mozzarella, basil",
+          "price": 1399,
+          "tags": [
+            "vegetarian"
+          ]
+        },
+        {
+          "name": "Beef Smash Burger",
+          "description": "Double smashed patty, cheddar, house sauce, fries",
+          "price": 1199
+        },
+        {
+          "name": "Chicken Tikka Platter",
+          "description": "Charcoal tikka, naan, mint chutney, salad",
+          "variants": [
+            {
+              "label": "Half",
+              "price": 999
+            },
+            {
+              "label": "Full",
+              "price": 1849
+            }
+          ]
+        },
+        {
+          "name": "Vegetable Biryani",
+          "description": "Saffron rice, seasonal vegetables, raita",
+          "price": 849,
+          "tags": [
+            "vegan"
+          ]
+        }
+      ],
+      "name": "Mains",
+      "subtitle": "From the wood-fired oven"
+    },
+    {
+      "items": [
+        {
+          "description": "Crisp meringue, whipped cream, macerated berries",
+          "image": "images/berry-dessert.png",
+          "name": "Berry Pavlova",
+          "price": 749
+        },
+        {
+          "description": "Orange, mint, sparkling water",
+          "image": "images/citrus-cooler.png",
+          "name": "Citrus Cooler",
+          "price": 399
+        },
+        {
+          "name": "Masala Chai",
+          "price": 249
+        },
+        {
+          "name": "Cold Brew Coffee",
+          "price": 449
+        },
+        {
+          "name": "Chocolate Fondant",
+          "description": "Molten centre, vanilla ice cream",
+          "price": 849
+        },
+        {
+          "name": "Kulfi Falooda",
+          "description": "Traditional kulfi, rose syrup, vermicelli",
+          "price": 649
+        },
+        {
+          "name": "Fresh Lime Soda",
+          "price": 299
+        },
+        {
+          "name": "Mint Lemonade",
+          "price": 349
+        }
+      ],
+      "name": "Desserts & Drinks"
+    }
+  ],
+  "currency": "Rs",
+  "page": {
+    "height": 850,
+    "margin": 42,
+    "width": 540
+  },
+  "restaurant": {
+    "address": "12 Garden Avenue, Gulberg III, Lahore",
+    "catering_url": "https://example.com/catering",
+    "city": "Lahore",
+    "credit": {
+      "text": "www.example.com",
+      "url": "https://example.com"
+    },
+    "maps_url": "https://maps.example.com/olive-and-ember",
+    "name": "Olive & Ember",
+    "order_url": "https://example.com/menu",
+    "phone": "+92 300 1234567",
+    "tagline": "Wood-fired kitchen & garden café",
+    "website": "https://example.com/menu"
+  },
+  "theme": {
+    "accent": "#c9a227",
+    "background": "#f7f1e3",
+    "muted": "#6f675a",
+    "primary": "#123524",
+    "text": "#26221c"
+  }
+}
