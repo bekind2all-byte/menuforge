@@ -23,7 +23,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas as pdf_canvas
 
-from .models import format_price, validate_menu
+from .models import format_price, item_meta_line, validate_menu
 
 DEFAULT_PAGE_WIDTH = 540
 DEFAULT_PAGE_HEIGHT = 850
@@ -331,8 +331,18 @@ class _MenuRenderer:
             desc_lines = self._wrap(
                 str(item["description"]), "Helvetica", 9.5, text_width
             )
-        if item.get("tags"):
-            desc_lines.append("  ·  ".join(str(t).upper() for t in item["tags"]))
+        if item.get("includes"):
+            desc_lines.extend(
+                self._wrap(
+                    "Includes: " + ", ".join(item["includes"]),
+                    "Helvetica",
+                    9.5,
+                    text_width,
+                )
+            )
+        meta = item_meta_line(item)
+        if meta:
+            desc_lines.extend(self._wrap(meta, "Helvetica", 9.5, text_width))
         if item.get("variants"):
             price_lines = [
                 f"{v['label']}  {format_price(v['price'], self.currency)}"

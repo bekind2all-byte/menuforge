@@ -116,3 +116,46 @@ def test_cli_invalid_input_exit_code(tmp_path):
     source = tmp_path / "bad.json"
     source.write_text('{"restaurant": {}}', encoding="utf-8")
     assert main(["build", str(source)]) == 2
+
+
+def test_structured_fields_and_combo_item():
+    from menuforge.models import item_meta_line
+
+    data = copy.deepcopy(SAMPLE)
+    karahi = data["categories"][0]["items"][1]
+    karahi.update(
+        spice_level="hot",
+        serving_size="Serves 2-3",
+        allergens=["dairy"],
+        tags=["chef-special"],
+    )
+    data["categories"][0]["items"].append(
+        {
+            "name": "Family Deal",
+            "item_type": "deal",
+            "includes": ["Karahi (Full)", "4 Naan", "1.5L Drink"],
+            "price": 2999,
+        }
+    )
+    validate_menu(data)
+    assert item_meta_line(karahi) == (
+        "Spice: hot  ·  Serves 2-3  ·  Contains: dairy  ·  CHEF-SPECIAL"
+    )
+    assert item_meta_line(data["categories"][0]["items"][2]) == "DEAL"
+
+
+def test_structured_field_validation_errors():
+    bad = copy.deepcopy(SAMPLE)
+    item = bad["categories"][0]["items"][0]
+    item.update(
+        spice_level="volcano",
+        serving_size="  ",
+        allergens="peanuts",
+        item_type="regular",
+        includes=["Naan"],
+    )
+    with pytest.raises(MenuValidationError) as excinfo:
+        validate_menu(bad)
+    message = str(excinfo.value)
+    for field in ("spice_level", "serving_size", "allergens", "includes"):
+        assert field in message

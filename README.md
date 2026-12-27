@@ -109,7 +109,9 @@ menuforge build my-menu.json -o menu.pdf --page-width 595 --page-height 842  # A
             { "label": "Half", "price": 1299 },
             { "label": "Full", "price": 2399 }
           ],
-          "tags": ["spicy"]
+          "spice_level": "hot",
+          "serving_size": "Half serves 1-2 · Full serves 3-4",
+          "allergens": ["dairy"]
         }
       ]
     }
@@ -123,6 +125,13 @@ Notes:
 - Each item needs either `price` or a `variants` list.
 - `tags` (e.g. `vegan`, `gluten-free`) print as a small line under the
   description.
+- Structured fields print on that same line, so one JSON file can drive a
+  printed booklet and a mobile menu: `spice_level`
+  (`none`/`mild`/`medium`/`hot`/`extra-hot`), `serving_size`
+  (e.g. `"Serves 2-3"`), and `allergens` (e.g. `["dairy", "nuts"]`,
+  printed as “Contains: dairy, nuts”).
+- Combo/deal items set `"item_type": "combo"` (or `"deal"`) and list what
+  they bundle in `includes`; the bundle prints as an “Includes: …” line.
 - Everything except `restaurant.name` and `categories` is optional; links
   only appear for URLs you provide.
 

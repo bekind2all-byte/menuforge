@@ -9,6 +9,11 @@
           "price": 549,
           "tags": [
             "vegetarian"
+          ],
+          "spice_level": "mild",
+          "serving_size": "Serves 1",
+          "allergens": [
+            "gluten"
           ]
         },
         {
@@ -99,6 +104,11 @@
               "label": "Full",
               "price": 2399
             }
+          ],
+          "spice_level": "hot",
+          "serving_size": "Half serves 1-2 · Full serves 3-4",
+          "allergens": [
+            "dairy"
           ]
         },
         {
@@ -187,6 +197,19 @@
         {
           "name": "Mint Lemonade",
           "price": 349
+        },
+        {
+          "name": "Family Ember Deal",
+          "description": "For the whole table",
+          "item_type": "deal",
+          "includes": [
+            "Ember Chicken Karahi (Full)",
+            "4 Butter Naan",
+            "Garden Greens Salad",
+            "1.5L Drink"
+          ],
+          "serving_size": "Serves 4",
+          "price": 3499
         }
       ],
       "name": "Desserts & Drinks"

@@ -3,6 +3,17 @@
 All notable changes to MenuForge are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+- Structured item fields — `spice_level`, `serving_size` and `allergens` —
+  validated and printed as one meta line, so the same JSON can drive a
+  printed booklet and a mobile menu. Suggested by zubairSEO12 in
+  Discussion #1.
+- `item_type` (`regular`/`combo`/`deal`) with an `includes` bundle list
+  for combo and deal items.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

@@ -16,6 +16,12 @@ from typing import Any
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _URL = re.compile(r"^(https?://|tel:|mailto:)")
 
+#: Accepted ``spice_level`` values, mildest first.
+SPICE_LEVELS = ("none", "mild", "medium", "hot", "extra-hot")
+#: Accepted ``item_type`` values. ``combo``/``deal`` items may list what
+#: they bundle in ``includes``.
+ITEM_TYPES = ("regular", "combo", "deal")
+
 
 class MenuValidationError(ValueError):
     """Raised when a menu document is structurally invalid."""
@@ -146,10 +152,66 @@ def validate_menu(data: Any) -> dict[str, Any]:
                 isinstance(tags, list) and all(isinstance(t, str) for t in tags)
             ):
                 errors.append(f"{ipath}.tags: must be a list of strings")
+            spice = item.get("spice_level")
+            if spice is not None and spice not in SPICE_LEVELS:
+                errors.append(
+                    f"{ipath}.spice_level: must be one of "
+                    + ", ".join(SPICE_LEVELS)
+                )
+            serving = item.get("serving_size")
+            if serving is not None and not str(serving).strip():
+                errors.append(
+                    f"{ipath}.serving_size: must be a non-empty string "
+                    "(e.g. 'Serves 2-3')"
+                )
+            for key in ("allergens", "includes"):
+                value = item.get(key)
+                if value is not None and not (
+                    isinstance(value, list)
+                    and value
+                    and all(isinstance(v, str) and v.strip() for v in value)
+                ):
+                    errors.append(
+                        f"{ipath}.{key}: must be a non-empty list of strings"
+                    )
+            item_type = item.get("item_type", "regular")
+            if item_type not in ITEM_TYPES:
+                errors.append(
+                    f"{ipath}.item_type: must be one of " + ", ".join(ITEM_TYPES)
+                )
+            elif item_type == "regular" and item.get("includes"):
+                errors.append(
+                    f"{ipath}.includes: only combo/deal items bundle other "
+                    "items; set item_type to 'combo' or 'deal'"
+                )
 
     if errors:
         raise MenuValidationError(errors)
     return data
+
+
+def item_meta_line(item: dict[str, Any]) -> str:
+    """One printable line from an item's structured fields, or ``""``.
+
+    Combines ``item_type`` (combo/deal only), ``spice_level``,
+    ``serving_size``, ``allergens`` and ``tags`` so the same JSON can drive
+    a printed booklet and a mobile menu without free-text tags carrying
+    structured facts.
+    """
+    parts: list[str] = []
+    item_type = item.get("item_type", "regular")
+    if item_type in ("combo", "deal"):
+        parts.append(item_type.upper())
+    spice = item.get("spice_level")
+    if spice and spice != "none":
+        parts.append(f"Spice: {spice.replace('-', ' ')}")
+    if item.get("serving_size"):
+        parts.append(str(item["serving_size"]).strip())
+    if item.get("allergens"):
+        parts.append("Contains: " + ", ".join(item["allergens"]))
+    if item.get("tags"):
+        parts.extend(str(t).upper() for t in item["tags"])
+    return "  ·  ".join(parts)
 
 
 def format_price(amount: float, currency: str = "") -> str:
