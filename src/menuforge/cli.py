@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from .builder import build_menu
+from .diff import compare_menus, format_diff
 from .models import MenuValidationError, load_menu
 
 
@@ -39,6 +40,19 @@ def _parser() -> argparse.ArgumentParser:
         "--validate-only", action="store_true",
         help="validate the JSON and exit without building",
     )
+    diff = sub.add_parser(
+        "diff", help="preview item/price changes between two menu JSON files"
+    )
+    diff.add_argument("old", help="path to the current (printed) menu JSON")
+    diff.add_argument("new", help="path to the updated menu JSON")
+    diff.add_argument(
+        "--markdown", action="store_true",
+        help="print Markdown (for sharing the preview with the owner)",
+    )
+    diff.add_argument(
+        "--check", action="store_true",
+        help="exit 1 if anything changed (for scripts/CI)",
+    )
     return parser
 
 
@@ -63,6 +77,16 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         print(f"Wrote {output}")
         return 0
+    if args.command == "diff":
+        try:
+            old, new = load_menu(args.old), load_menu(args.new)
+        except MenuValidationError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+        result = compare_menus(old, new)
+        currency = str(new.get("currency") or old.get("currency") or "")
+        print(format_diff(result, currency, markdown=args.markdown))
+        return 1 if (args.check and result.has_changes) else 0
     return 1  # pragma: no cover - argparse enforces a command
 
 

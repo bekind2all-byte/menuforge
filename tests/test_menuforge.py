@@ -159,3 +159,40 @@ def test_structured_field_validation_errors():
     message = str(excinfo.value)
     for field in ("spice_level", "serving_size", "allergens", "includes"):
         assert field in message
+
+
+def test_diff_previews_price_changes():
+    from menuforge import compare_menus, format_diff
+
+    new = copy.deepcopy(SAMPLE)
+    new["categories"][0]["items"][0]["price"] = 299          # Soup 249 -> 299
+    new["categories"][0]["items"][1]["variants"][1]["price"] = 2420  # Full
+    new["categories"][0]["items"].append({"name": "Naan", "price": 60})
+    result = compare_menus(copy.deepcopy(SAMPLE), new)
+    assert result.added == ["Mains / Naan"]
+    assert result.removed == []
+    by_label = {(c.item, c.variant): c for c in result.price_changes}
+    assert by_label[("Soup", None)].percent == pytest.approx(20.08, abs=0.01)
+    assert by_label[("Karahi", "Full")].new_price == 2420
+    text = format_diff(result, "Rs")
+    assert "Soup: Rs 249 -> Rs 299 (+20.1%)" in text
+    assert "Karahi (Full): Rs 2,200 -> Rs 2,420 (+10.0%)" in text
+    assert "**Mains / Soup**" in format_diff(result, "Rs", markdown=True)
+
+
+def test_diff_no_changes_and_cli(tmp_path, capsys):
+    import json
+
+    from menuforge import compare_menus, format_diff
+
+    assert not compare_menus(copy.deepcopy(SAMPLE), copy.deepcopy(SAMPLE)).has_changes
+    assert format_diff(compare_menus(SAMPLE, SAMPLE)) == "No item or price changes."
+    old, new = tmp_path / "old.json", tmp_path / "new.json"
+    old.write_text(json.dumps(SAMPLE), encoding="utf-8")
+    changed = copy.deepcopy(SAMPLE)
+    changed["categories"][0]["items"][0]["price"] = 349
+    new.write_text(json.dumps(changed), encoding="utf-8")
+    assert main(["diff", str(old), str(new)]) == 0
+    assert "Rs 249 -> Rs 349" in capsys.readouterr().out
+    assert main(["diff", str(old), str(new), "--check"]) == 1
+    assert main(["diff", str(old), str(old), "--check"]) == 0

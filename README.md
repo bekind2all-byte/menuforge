@@ -33,6 +33,9 @@ category pages and a back page with clickable ordering links.
 - **Helpful validation** — all problems in your JSON are reported together
   with paths like `categories[1].items[0].price`.
 - **Library + CLI** — use it from the terminal or import `build_menu`.
+- **Price-change preview** — `menuforge diff old.json new.json` lists added/
+  removed items and every price move (with % change) before you reprint,
+  so a typo like 249 → 2499 is caught on screen, not on paper.
 
 ## Installation
 
@@ -58,6 +61,15 @@ without building:
 
 ```bash
 menuforge build my-menu.json --validate-only
+```
+
+Preview what changed before reprinting (add `--markdown` to share it with
+the owner, or `--check` to exit 1 when anything changed):
+
+```bash
+menuforge diff old-menu.json new-menu.json
+# Price changes:
+#   Starters / Roasted Tomato Soup: Rs 549 -> Rs 603 (+9.8%)
 ```
 
 Override the page size (points) if your printer wants something else:
@@ -138,10 +150,11 @@ Notes:
 ## Python API
 
 ```python
-from menuforge import build_menu, load_menu
+from menuforge import build_menu, compare_menus, format_diff, load_menu
 
 data = load_menu("my-menu.json")          # validates, raises MenuValidationError
 build_menu(data, "menu.pdf", base_dir=".")  # base_dir resolves image paths
+print(format_diff(compare_menus(old_data, data), "Rs"))  # price preview
 ```
 
 ## Development

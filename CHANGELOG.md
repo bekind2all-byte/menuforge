@@ -13,6 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
   Discussion #1.
 - `item_type` (`regular`/`combo`/`deal`) with an `includes` bundle list
   for combo and deal items.
+- Price-change preview: `menuforge diff old.json new.json` (plus
+  `--markdown` / `--check`) and `compare_menus` / `format_diff` in the
+  Python API — added/removed items and every price move with its
+  percentage change, before reprinting. Suggested by zubairSEO12 in
+  Discussion #1.
 
 ## [0.1.0] - 2026-12-22
 
