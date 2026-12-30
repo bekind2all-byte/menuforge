@@ -196,3 +196,28 @@ def test_diff_no_changes_and_cli(tmp_path, capsys):
     assert "Rs 249 -> Rs 349" in capsys.readouterr().out
     assert main(["diff", str(old), str(new), "--check"]) == 1
     assert main(["diff", str(old), str(old), "--check"]) == 0
+
+
+def test_duplicate_names_are_rejected():
+    # Duplicates would silently shadow each other in `menuforge diff`,
+    # which keys items by category + item name (case-insensitively).
+    bad = copy.deepcopy(SAMPLE)
+    bad["categories"].append(
+        {"name": "mains", "items": [{"name": "Naan", "price": 60}]}
+    )
+    bad["categories"][0]["items"].append({"name": "SOUP", "price": 299})
+    bad["categories"][0]["items"][1]["variants"].append(
+        {"label": "half", "price": 1300}
+    )
+    with pytest.raises(MenuValidationError) as excinfo:
+        validate_menu(bad)
+    message = str(excinfo.value)
+    assert "duplicate category 'mains'" in message
+    assert "duplicate item 'SOUP'" in message
+    assert "duplicate variant label 'half'" in message
+    # The same item name in a different category is fine.
+    ok = copy.deepcopy(SAMPLE)
+    ok["categories"].append(
+        {"name": "Sides", "items": [{"name": "Soup", "price": 199}]}
+    )
+    validate_menu(ok)

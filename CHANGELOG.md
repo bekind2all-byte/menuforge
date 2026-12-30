@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Validation now rejects duplicate category names, duplicate item names
+  within a category and duplicate variant labels (case-insensitively).
+  Duplicates previously passed validation and silently shadowed each
+  other in `menuforge diff`, which keys items by category + item name,
+  so a price change on the shadowed entry would never be previewed.
+
 ### Added
 
 - Structured item fields — `spice_level`, `serving_size` and `allergens` —

@@ -31,7 +31,10 @@ category pages and a back page with clickable ordering links.
 - **Uniform page size** — every page is exactly the same size
   (default 540×850 pt, configurable), ready for booklet-style printing.
 - **Helpful validation** — all problems in your JSON are reported together
-  with paths like `categories[1].items[0].price`.
+  with paths like `categories[1].items[0].price`. Duplicate category names,
+  duplicate item names within a category and duplicate variant labels are
+  rejected too, so a repeated entry can never silently shadow another item
+  in the price-change preview.
 - **Library + CLI** — use it from the terminal or import `build_menu`.
 - **Price-change preview** — `menuforge diff old.json new.json` lists added/
   removed items and every price move (with % change) before you reprint,

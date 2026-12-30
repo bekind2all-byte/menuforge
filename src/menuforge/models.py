@@ -100,24 +100,46 @@ def validate_menu(data: Any) -> dict[str, Any]:
         errors.append("categories: required non-empty list")
         categories = []
 
+    # Duplicate names are rejected (case-insensitively): the price-change
+    # preview keys items by category + item name, so a duplicate would
+    # silently shadow the earlier entry instead of being previewed.
+    seen_categories: dict[str, int] = {}
     for ci, category in enumerate(categories):
         cpath = f"categories[{ci}]"
         if not isinstance(category, dict):
             errors.append(f"{cpath}: must be an object")
             continue
-        if not str(category.get("name", "")).strip():
+        category_name = str(category.get("name", "")).strip()
+        if not category_name:
             errors.append(f"{cpath}.name: required non-empty string")
+        elif category_name.lower() in seen_categories:
+            errors.append(
+                f"{cpath}.name: duplicate category '{category_name}' "
+                f"(already used at categories[{seen_categories[category_name.lower()]}])"
+            )
+        else:
+            seen_categories[category_name.lower()] = ci
         items = category.get("items")
         if not isinstance(items, list) or not items:
             errors.append(f"{cpath}.items: required non-empty list")
             continue
+        seen_items: dict[str, int] = {}
         for ii, item in enumerate(items):
             ipath = f"{cpath}.items[{ii}]"
             if not isinstance(item, dict):
                 errors.append(f"{ipath}: must be an object")
                 continue
-            if not str(item.get("name", "")).strip():
+            item_name = str(item.get("name", "")).strip()
+            if not item_name:
                 errors.append(f"{ipath}.name: required non-empty string")
+            elif item_name.lower() in seen_items:
+                errors.append(
+                    f"{ipath}.name: duplicate item '{item_name}' in this "
+                    f"category (already used at "
+                    f"{cpath}.items[{seen_items[item_name.lower()]}])"
+                )
+            else:
+                seen_items[item_name.lower()] = ii
             has_price = "price" in item
             variants = item.get("variants")
             if has_price and variants:
@@ -128,13 +150,23 @@ def validate_menu(data: Any) -> dict[str, Any]:
                 if not isinstance(variants, list) or not variants:
                     errors.append(f"{ipath}.variants: must be a non-empty list")
                 else:
+                    seen_labels: dict[str, int] = {}
                     for vi, variant in enumerate(variants):
                         vpath = f"{ipath}.variants[{vi}]"
                         if not isinstance(variant, dict):
                             errors.append(f"{vpath}: must be an object")
                             continue
-                        if not str(variant.get("label", "")).strip():
+                        label = str(variant.get("label", "")).strip()
+                        if not label:
                             errors.append(f"{vpath}.label: required (e.g. 'Half')")
+                        elif label.lower() in seen_labels:
+                            errors.append(
+                                f"{vpath}.label: duplicate variant label "
+                                f"'{label}' (already used at "
+                                f"{ipath}.variants[{seen_labels[label.lower()]}])"
+                            )
+                        else:
+                            seen_labels[label.lower()] = vi
                         if not (
                             _is_number(variant.get("price"))
                             and variant["price"] >= 0
