@@ -8,6 +8,7 @@ file in one pass instead of playing whack-a-mole.
 
 from __future__ import annotations
 
+import difflib
 import json
 import re
 from pathlib import Path
@@ -21,6 +22,39 @@ SPICE_LEVELS = ("none", "mild", "medium", "hot", "extra-hot")
 #: Accepted ``item_type`` values. ``combo``/``deal`` items may list what
 #: they bundle in ``includes``.
 ITEM_TYPES = ("regular", "combo", "deal")
+
+#: Every key MenuForge understands, per object. Anything else is almost
+#: certainly a typo (``prcie``, ``spice_levl``, ``order-url``) that would
+#: otherwise be silently ignored, dropping a price or a link from the
+#: printed menu without any warning.
+_KNOWN_KEYS = {
+    "document": {"restaurant", "currency", "page", "theme", "categories"},
+    "restaurant": {
+        "name", "tagline", "city", "address", "phone", "website",
+        "order_url", "catering_url", "maps_url", "credit",
+    },
+    "credit": {"text", "url"},
+    "page": {"width", "height", "margin"},
+    "theme": {"primary", "accent", "background", "text", "muted"},
+    "category": {"name", "subtitle", "items"},
+    "item": {
+        "name", "description", "price", "variants", "image", "tags",
+        "spice_level", "serving_size", "allergens", "item_type", "includes",
+    },
+    "variant": {"label", "price"},
+}
+
+
+def _unknown_key_errors(
+    errors: list[str], obj: dict[str, Any], kind: str, path: str
+) -> None:
+    known = _KNOWN_KEYS[kind]
+    for key in obj:
+        if key not in known:
+            close = difflib.get_close_matches(str(key), sorted(known), n=1)
+            hint = f" — did you mean '{close[0]}'?" if close else ""
+            where = f"{path}.{key}" if path else str(key)
+            errors.append(f"{where}: unknown field{hint}")
 
 
 class MenuValidationError(ValueError):
@@ -60,12 +94,15 @@ def validate_menu(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise MenuValidationError(["document root must be a JSON object"])
 
+    _unknown_key_errors(errors, data, "document", "")
     restaurant = data.get("restaurant")
     if not isinstance(restaurant, dict):
         errors.append("restaurant: required object with at least a 'name'")
         restaurant = {}
     elif not str(restaurant.get("name", "")).strip():
         errors.append("restaurant.name: required non-empty string")
+    if isinstance(restaurant, dict):
+        _unknown_key_errors(errors, restaurant, "restaurant", "restaurant")
 
     for key in ("order_url", "catering_url", "maps_url", "website"):
         value = restaurant.get(key)
@@ -78,11 +115,14 @@ def validate_menu(data: Any) -> dict[str, Any]:
             errors.append("restaurant.credit: object with a 'text' field")
         elif credit.get("url") and not _URL.match(str(credit["url"])):
             errors.append("restaurant.credit.url: must be an http(s) URL")
+        if isinstance(credit, dict):
+            _unknown_key_errors(errors, credit, "credit", "restaurant.credit")
 
     page = data.get("page", {})
     if not isinstance(page, dict):
         errors.append("page: must be an object")
     else:
+        _unknown_key_errors(errors, page, "page", "page")
         for key in ("width", "height", "margin"):
             if key in page and not (_is_number(page[key]) and page[key] > 0):
                 errors.append(f"page.{key}: must be a positive number")
@@ -91,8 +131,11 @@ def validate_menu(data: Any) -> dict[str, Any]:
     if not isinstance(theme, dict):
         errors.append("theme: must be an object")
     else:
+        _unknown_key_errors(errors, theme, "theme", "theme")
         for key, value in theme.items():
-            if not (isinstance(value, str) and _HEX_COLOR.match(value)):
+            if key in _KNOWN_KEYS["theme"] and not (
+                isinstance(value, str) and _HEX_COLOR.match(value)
+            ):
                 errors.append(f"theme.{key}: must be a #rrggbb hex color")
 
     categories = data.get("categories")
@@ -109,6 +152,7 @@ def validate_menu(data: Any) -> dict[str, Any]:
         if not isinstance(category, dict):
             errors.append(f"{cpath}: must be an object")
             continue
+        _unknown_key_errors(errors, category, "category", cpath)
         category_name = str(category.get("name", "")).strip()
         if not category_name:
             errors.append(f"{cpath}.name: required non-empty string")
@@ -129,6 +173,7 @@ def validate_menu(data: Any) -> dict[str, Any]:
             if not isinstance(item, dict):
                 errors.append(f"{ipath}: must be an object")
                 continue
+            _unknown_key_errors(errors, item, "item", ipath)
             item_name = str(item.get("name", "")).strip()
             if not item_name:
                 errors.append(f"{ipath}.name: required non-empty string")
@@ -156,6 +201,7 @@ def validate_menu(data: Any) -> dict[str, Any]:
                         if not isinstance(variant, dict):
                             errors.append(f"{vpath}: must be an object")
                             continue
+                        _unknown_key_errors(errors, variant, "variant", vpath)
                         label = str(variant.get("label", "")).strip()
                         if not label:
                             errors.append(f"{vpath}.label: required (e.g. 'Half')")

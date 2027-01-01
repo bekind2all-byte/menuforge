@@ -34,7 +34,10 @@ category pages and a back page with clickable ordering links.
   with paths like `categories[1].items[0].price`. Duplicate category names,
   duplicate item names within a category and duplicate variant labels are
   rejected too, so a repeated entry can never silently shadow another item
-  in the price-change preview.
+  in the price-change preview. Unknown or misspelled fields are rejected
+  as well, with a did-you-mean hint (`prcie` → “did you mean 'price'?”),
+  so a typo can never silently drop a price or an ordering link from the
+  printed menu.
 - **Library + CLI** — use it from the terminal or import `build_menu`.
 - **Price-change preview** — `menuforge diff old.json new.json` lists added/
   removed items and every price move (with % change) before you reprint,

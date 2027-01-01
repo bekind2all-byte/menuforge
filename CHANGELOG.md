@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Validation now rejects unknown or misspelled fields at every level
+  (document, restaurant, credit, page, theme, category, item, variant),
+  with a did-you-mean hint such as `prcie` → “did you mean 'price'?”.
+  A typo previously passed validation and was silently ignored, dropping
+  a price, a spice level or an ordering link from the printed menu.
 - Validation now rejects duplicate category names, duplicate item names
   within a category and duplicate variant labels (case-insensitively).
   Duplicates previously passed validation and silently shadowed each

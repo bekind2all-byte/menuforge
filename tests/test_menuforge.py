@@ -221,3 +221,29 @@ def test_duplicate_names_are_rejected():
         {"name": "Sides", "items": [{"name": "Soup", "price": 199}]}
     )
     validate_menu(ok)
+
+
+def test_unknown_fields_are_rejected_with_suggestions():
+    # A misspelled key used to be silently ignored, dropping a price or a
+    # link from the printed menu. Every object level now reports it, with
+    # a did-you-mean hint when a known field is close.
+    bad = copy.deepcopy(SAMPLE)
+    bad["currancy"] = "Rs"
+    bad["restaurant"]["order-url"] = "https://example.com/menu"
+    bad["theme"] = {"primery": "#123524"}
+    item = bad["categories"][0]["items"][0]
+    item["prcie"] = item.pop("price")
+    item["spice_levl"] = "hot"
+    bad["categories"][0]["items"][1]["variants"][0]["prise"] = 1200
+    with pytest.raises(MenuValidationError) as excinfo:
+        validate_menu(bad)
+    message = str(excinfo.value)
+    assert "currancy: unknown field — did you mean 'currency'?" in message
+    assert "restaurant.order-url: unknown field" in message
+    assert "theme.primery: unknown field — did you mean 'primary'?" in message
+    assert "categories[0].items[0].prcie: unknown field" in message
+    assert "did you mean 'price'?" in message
+    assert "spice_levl: unknown field — did you mean 'spice_level'?" in message
+    assert "variants[0].prise: unknown field" in message
+    # The untouched sample (all known fields) still passes.
+    validate_menu(copy.deepcopy(SAMPLE))
